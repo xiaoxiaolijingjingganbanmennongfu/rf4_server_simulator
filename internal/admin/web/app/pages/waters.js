@@ -56,7 +56,7 @@ export default async function waters(params, scope) {
     return [
       pageHead('生态编辑器', '在同一张图上切换活动区、热点区与水域：选鱼涂分布、涂聚团热点、标出河海池塘与断头河。'),
       tabsEl,
-      work([picker, paintEditor({ area, roster: cfg.fish || [], mode: 'eco', view: initView })]),
+      work([picker, await paintEditor({ area, roster: cfg.fish || [], mode: 'eco', view: initView, scope })]),
     ];
   }
   const baitByKey = Object.fromEntries((prefs?.rows || []).map(r => [r.fish_key, r]));

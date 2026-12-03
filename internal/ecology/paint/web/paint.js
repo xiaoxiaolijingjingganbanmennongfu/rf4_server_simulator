@@ -4,7 +4,30 @@
 // 热点倍率无固定上限，但已有热点区时动态封顶：非热点格折算后不得低于 1
 // （2026-12-03 拍板）；热点权重 = 基础权重 × 生效倍率，只读展示。
 // 坐标换算与 zones.js 同源：图像像素 = (世界-原点)*scale+offset，Z 轴翻转。
-import { h, api, post, toast, errText, btn, svg, callout, badge, setLeaveGuard, setPageCleanup, segmented, tabs, dialog, webURL } from '../app/core.js';
+import { h, api, post, toast, errText, btn, svg, callout, badge, segmented, tabs, dialog, webURL } from '../app/core.js';
+
+// 离开守卫/页面清理的注册方式在两版 core 不同：
+//   - 官方 v0.1.12：由 render() 的 scope 提供 scope.setLeaveGuard / scope.setPageCleanup（不是顶层导出）；
+//   - 1.11 分支：core.js 顶层导出 setLeaveGuard / setPageCleanup。
+// 静态 import 顶层名字会在 v0.1.12 触发 "does not provide an export named" 使整个模块加载失败，
+// 所以这里改为动态解析：优先用调用方传入的 scope，缺省时再动态探测顶层导出（兼容 1.11）。
+let _coreHooks = null;
+async function coreHooks(scope) {
+  if (scope && (scope.setLeaveGuard || scope.setPageCleanup)) {
+    return {
+      setLeaveGuard: scope.setLeaveGuard || (() => {}),
+      setPageCleanup: scope.setPageCleanup || (() => {}),
+    };
+  }
+  if (!_coreHooks) {
+    const core = await import('../app/core.js');
+    _coreHooks = {
+      setLeaveGuard: core.setLeaveGuard || (() => {}),
+      setPageCleanup: core.setPageCleanup || (() => {}),
+    };
+  }
+  return _coreHooks;
+}
 
 const CELL = 8;             // 8 米细格
 // 格坐标绝对护栏（±8192 格 = ±65536 米），与后端 store.FishCellAbsMax 一致。
@@ -78,7 +101,8 @@ function hotspotCap(total, hotSum, minCold) {
   return Math.max(1, cap);
 }
 
-export async function paintEditor({ area, roster, mode = 'fish', view }) {
+export async function paintEditor({ area, roster, mode = 'fish', view, scope }) {
+  const { setLeaveGuard, setPageCleanup } = await coreHooks(scope);
   const loc = area.loc;
   // 生态编辑器：活动区 / 热点区 / 水域 三种工作视图。
   // 旧入口 mode='water' 仍落到水域；paint/fish 落到活动区。view 可显式指定。
