@@ -1805,5 +1805,7 @@ export async function paintEditor({ area, roster, mode = 'fish', view, scope }) 
   if (canDraw) mapArea = h('div', { class: 'zmap-main' }, viewBar, mapBox);
   else mapArea = h('div', { class: 'zmap-main' }, viewBar,
     callout('info', kind === 'sea' ? '挪威海不划分鱼群画笔，按全图鱼种出鱼。' : '这张地图没有可用的纸地图，无法在图上涂色。'));
-  return h('div', { class: 'zmap' + (canDraw ? '' : ' no-map') }, mapArea, inspectBox, side);
+  // VS 官方 theme-aerial.css 把 .zmap 强制改成单列，右侧详情栏会掉到底部；
+  // 用专用 eco-zmap 类配合 app.css 末尾的兼容覆盖层，保证地图+右侧详情始终两列。
+  return h('div', { class: 'zmap eco-zmap' + (canDraw ? '' : ' no-map') }, mapArea, inspectBox, side);
 }
