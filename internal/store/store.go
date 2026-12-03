@@ -226,6 +226,24 @@ func (d *DB) runMigrationTx(ctx context.Context, conn *sql.Conn) error {
 				}
 			}
 		}
+		if specs, ok := ecologyColumnMigrations[name]; ok {
+			allPresent := true
+			for _, spec := range specs {
+				for _, col := range spec.columns {
+					var n int
+					if err := conn.QueryRowContext(ctx,
+						fmt.Sprintf(`SELECT COUNT(*) FROM pragma_table_info('%s') WHERE name=?`, spec.table), col).Scan(&n); err != nil {
+						return err
+					}
+					if n == 0 {
+						allPresent = false
+					}
+				}
+			}
+			if allPresent {
+				body = []byte("-- 列已存在，跳过 ALTER，只登记新编号")
+			}
+		}
 		if _, err := conn.ExecContext(ctx, string(body)); err != nil {
 			return fmt.Errorf("迁移 %s: %w", name, err)
 		}
@@ -318,6 +336,26 @@ var renumberedColumnMigrations = map[string]struct {
 	"migrations/00067_fish_zone_circle.sql":  {table: "fish_zone", columns: []string{"cx", "cz", "radius"}},
 	"migrations/00068_catch_log_hook.sql":    {table: "catch_log", columns: []string{"hook"}, remains: `CREATE INDEX IF NOT EXISTS idx_catch_log_fish_hook ON catch_log(fish_key, hook);`},
 	"migrations/00069_fish_zone_sea_set.sql": {table: "fish_zone", columns: []string{"sea_zones_json"}},
+}
+
+// ecologyColumnMigrations 列出生态编辑器的 ADD COLUMN 迁移。旧库或残留库可能
+// 已经建过这些列但没登记迁移号，SQLite 的 ALTER TABLE 不支持 IF NOT EXISTS，
+// 列齐全时只登记、不重放 DDL。一条迁移可涉及多张表。
+var ecologyColumnMigrations = map[string][]struct {
+	table   string
+	columns []string
+}{
+	"migrations/00079_fish_active_zone_manual.sql": {{table: "fish_active_zone", columns: []string{"manual"}}},
+	"migrations/00080_fish_paint_group.sql": {
+		{table: "fish_paint", columns: []string{"group_name"}},
+		{table: "fish_active_zone", columns: []string{"side"}},
+	},
+	"migrations/00081_fish_zone_pins.sql": {
+		{table: "fish_paint", columns: []string{"zone_mode", "zone_points_json"}},
+		{table: "fish_active_zone", columns: []string{"centers_json"}},
+	},
+	"migrations/00082_fish_zone_enabled.sql":  {{table: "fish_paint", columns: []string{"zone_enabled"}}},
+	"migrations/00085_fish_hotspot_cells.sql": {{table: "fish_paint", columns: []string{"zone_cells_json"}}},
 }
 
 // catchTackleCatBackfillSQL 是 00055 迁移里除 ALTER TABLE 之外的部分（回填 + 索引）。
