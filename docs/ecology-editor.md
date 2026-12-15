@@ -91,3 +91,6 @@
 - `00114_water_depth_real.sql`：`fish_water_mask.depth` 改 `REAL`。
 - `00116_drop_old_paint_model.sql`：删旧列、删 `fish_active_zone` 表、清旧 tunable 行；
   保留 `fish_active_zone_enabled` 总开关。
+- `00117_fish_paint_seed.sql`：内置 `fish_paint` 611 行鱼群设置与热点（`INSERT OR IGNORE`）。
+- `00118_fish_water_mask_seed.sql`：内置 `fish_water_mask` 18 张水域 203,562 格（按水域整图补齐，
+  已有水域标记的水域不动）。

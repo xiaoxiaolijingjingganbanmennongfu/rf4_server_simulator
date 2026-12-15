@@ -7,7 +7,7 @@
 --
 -- 写入策略：INSERT OR IGNORE（主键 loc+fish_key）。新库空表 → 灌入 611 条内置数据；
 -- 老库已有编辑 → 保留现有行，只补缺的鱼，不重置人工覆盖。
--- 不含水域标记 fish_water_mask（203,562 格，体量原因另处理）。
+-- 水域标记 fish_water_mask 由 00118 内置种子写入。
 
 INSERT OR IGNORE INTO fish_paint(
     loc, fish_key, mode, weight, color, enabled, updated_ts, updated_by, group_name,
